@@ -1,128 +1,16 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crypto Market Study Dashboard</title>
-<style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--text:#edf2ff;--muted:#9eabc4;--line:#27344e;--green:#49d7a0;--red:#ff7185;--blue:#83aaff;--yellow:#f4c96b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{padding:20px 16px 14px;border-bottom:1px solid var(--line);background:#0e1628}
-h1{font-size:21px;margin:0 0 5px}.sub{color:var(--muted);font-size:12px}
-main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:12px}
-.toolbar,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-select,button{background:var(--panel2);color:var(--text);border:1px solid #354564;border-radius:9px;padding:10px;font:inherit}
-button{cursor:pointer}button:active{transform:scale(.98)}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.metric{background:var(--panel2);padding:12px;border-radius:10px;min-width:0}
-.metric small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
-.metric strong{font-size:18px;overflow-wrap:anywhere}
-h2{font-size:15px;margin:0 0 10px}
-#chart{width:100%;height:290px;display:block;background:#0d1526;border-radius:10px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.reading{padding:10px;background:var(--panel2);border-radius:9px;margin:8px 0}
-.reading b{display:block;margin-bottom:4px}
-.muted{color:var(--muted);font-size:12px;line-height:1.5}
-.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
-ul{padding-left:19px;margin:8px 0}li{margin:6px 0;line-height:1.4}
-.status{margin-left:auto;color:var(--muted);font-size:12px}
-#simResult{margin-top:9px;line-height:1.5}
-footer{color:var(--muted);font-size:11px;line-height:1.5;padding:4px 2px 18px}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}#chart{height:250px}.status{width:100%;margin-left:0}}
-</style>
-</head>
-<body>
-<header>
-  <h1>Crypto Market Study Dashboard</h1>
-  <div class="sub">Public market data · POC estimate · ICT-inspired study notes · paper simulation only</div>
-</header>
-<main>
-  <section class="toolbar">
-    <label>Asset <select id="symbol"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="SOLUSDT">SOL / USDT</option></select></label>
-    <label>Timeframe <select id="interval"><option value="15m">15 minutes</option><option value="1h" selected>1 hour</option><option value="4h">4 hours</option></select></label>
-    <button id="refresh">Refresh data</button>
-    <span class="status" id="status">Loading market data…</span>
-  </section>
-  <section class="grid">
-    <div class="metric"><small>Latest price</small><strong id="price">—</strong></div>
-    <div class="metric"><small>24h change</small><strong id="change">—</strong></div>
-    <div class="metric"><small>Estimated POC</small><strong id="poc">—</strong></div>
-    <div class="metric"><small>Structure snapshot</small><strong id="structure">—</strong></div>
-  </section>
-  <section class="card">
-    <h2>Recent candlesticks</h2>
-    <canvas id="chart" aria-label="Candlestick chart"></canvas>
-    <div class="muted">The chart shows recent candles from Binance public market data. The POC is an approximation calculated from candle volume and typical price, not exchange-level traded volume-at-price.</div>
-  </section>
-  <section class="two">
-    <div class="card">
-      <h2>POC / volume profile estimate</h2>
-      <div class="reading"><b id="pocRead">Calculating…</b><span class="muted" id="pocExplain">A price bucket with the greatest estimated candle volume.</span></div>
-      <div class="muted" id="profileText"></div>
-    </div>
-    <div class="card">
-      <h2>ICT-inspired market observations</h2>
-      <div class="reading"><b id="trendRead">Trend: —</b><span class="muted" id="trendExplain">Uses recent swing highs and lows as a simplified structure check.</span></div>
-      <div class="reading"><b id="sweepRead">Liquidity sweep: —</b><span class="muted" id="sweepExplain">Checks whether the latest candle moved beyond a recent range and closed back inside.</span></div>
-      <div class="reading"><b id="fvgRead">Fair value gap: —</b><span class="muted" id="fvgExplain">Looks for a simplified three-candle gap condition.</span></div>
-    </div>
-  </section>
-  <section class="card">
-    <h2>How to read this study panel</h2>
-    <ul>
-      <li><b>POC:</b> the estimated price bucket with the most volume assigned to it over the loaded candles. Price above or below it is context, not a buy/sell instruction.</li>
-      <li><b>BOS / CHOCH-style structure:</b> a simplified comparison of recent swing points. It does not confirm institutional intent.</li>
-      <li><b>Liquidity sweep:</b> a possible range break and reclaim. False signals are common.</li>
-      <li><b>FVG:</b> a simplified gap between candle ranges. It is only a chart pattern, not a prediction.</li>
-    </ul>
-  </section>
-  <section class="card">
-    <h2>Paper simulation (no real orders)</h2>
-    <div class="toolbar" style="padding:0;border:0;background:transparent">
-      <label>Hypothetical direction <select id="direction"><option value="long">Long</option><option value="short">Short</option></select></label>
-      <button id="openSim">Start paper position at current price</button>
-      <button id="closeSim">Close paper position</button>
-    </div>
-    <div id="simResult" class="muted">No open paper position. This is a learning exercise only; it does not connect to an exchange or brokerage.</div>
-  </section>
-  <footer>Educational tool only, not financial advice. Public WebSocket updates are typically sent every 1–2 seconds, subject to exchange availability. POC and ICT-style pattern detection are simplified estimates and can be wrong. No Robinhood connection, account access, API credentials, or real-money trading is included.</footer>
-</main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crypto Market Study Dashboard</title><script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script><style>
+:root{color-scheme:dark;--bg:#080d1b;--panel:#121c31;--panel2:#192640;--line:#2a3a59;--muted:#9eacc5;--text:#edf3ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui;padding:18px;max-width:1050px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:15px 0}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}select,button,input{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:11px;border-radius:10px;font:inherit}.status,small,p{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel2);padding:14px;border-radius:12px}.metric strong{display:block;font-size:22px;margin-top:5px}#chart{height:350px;width:100%}li{line-height:1.6}@media(max-width:520px){body{padding:12px}#chart{height:310px}}</style></head><body>
+<h1>Crypto Market Study Dashboard</h1><p>Coinbase public market data · POC estimate · ICT-inspired study notes · paper simulation only</p>
+<section class="panel"><div class="controls"><label>Asset <select id="symbol"><option value="BTC-USD">BTC / USD</option><option value="ETH-USD">ETH / USD</option><option value="SOL-USD">SOL / USD</option></select></label><label>Timeframe <select id="interval"><option value="900">15 minutes</option><option value="3600" selected>1 hour</option><option value="14400">4 hours</option></select></label><button id="refresh">Refresh data</button></div><p id="status" class="status">Connecting…</p></section>
+<div class="grid"><div class="metric"><small>Latest price</small><strong id="price">—</strong></div><div class="metric"><small>24h change</small><strong id="change">—</strong></div><div class="metric"><small>Estimated POC</small><strong id="poc">—</strong></div><div class="metric"><small>Structure snapshot</small><strong id="structure">—</strong></div></div>
+<section class="panel"><h2>Recent candlesticks</h2><div id="chart"></div><p>POC is an estimate using candle volume and typical price, not exchange-level volume-at-price.</p></section>
+<section class="panel"><h2>ICT-style study notes</h2><ul id="notes"><li>Waiting for candles…</li></ul><p>Simplified educational observations, not trading signals or predictions.</p></section>
+<section class="panel"><h2>Paper-only calculator</h2><div class="controls"><input id="entry" type="number" placeholder="Hypothetical entry"><input id="exit" type="number" placeholder="Hypothetical exit"><button id="calc">Calculate</button></div><p id="result">No real orders or money are involved.</p></section>
 <script>
-const $=id=>document.getElementById(id);
-let candles=[],paper=null,lastPrice=null,lastChange=null,liveSocket=null;
-const fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:n<1?6:2});
-const setStatus=s=>$('status').textContent=s;
-async function load(){
- setStatus('Fetching public data…');
- try{
-  const symbol=$('symbol').value,interval=$('interval').value;
-  const[kres,tres]=await Promise.all([fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=120`),fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`)]);
-  if(!kres.ok||!tres.ok)throw new Error('Market-data request failed. Try again later.');
-  const raw=await kres.json(),t=await tres.json();
-  candles=raw.map(x=>({time:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
-  lastPrice=+t.lastPrice;lastChange=+t.priceChangePercent;
-  render();connectLiveStream();setStatus('Historical candles loaded; connecting to live stream…');
- }catch(e){setStatus(e.message+' Check your connection or try again.');}
-}
-function connectLiveStream(){
- if(liveSocket){const old=liveSocket;liveSocket=null;old.close();}
- const symbol=$('symbol').value.toLowerCase(),interval=$('interval').value;
- const ws=new WebSocket(`wss://stream.binance.com:9443/stream?streams=${symbol}@kline_${interval}/${symbol}@ticker`);liveSocket=ws;
- ws.onopen=()=>{if(liveSocket===ws)setStatus('Live data connected')};
- ws.onmessage=event=>{if(liveSocket!==ws)return;try{const d=JSON.parse(event.data).data;if(d.e==='kline'){const k=d.k,candle={time:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v},last=candles[candles.length-1];if(last&&last.time===candle.time)candles[candles.length-1]=candle;else{candles.push(candle);if(candles.length>120)candles.shift()}lastPrice=+k.c;render();setStatus('Live candles • '+new Date().toLocaleTimeString())}else if(d.e==='24hrTicker'){lastPrice=+d.c;lastChange=+d.P;$('price').textContent=fmt(lastPrice);$('change').textContent=(lastChange>=0?'+':'')+lastChange.toFixed(2)+'%';$('change').className=lastChange>=0?'good':'bad'}}catch(e){setStatus('Received a data update that could not be read.')}};
- ws.onerror=()=>{if(liveSocket===ws)setStatus('Live stream error; waiting to reconnect…')};
- ws.onclose=()=>{if(liveSocket===ws){setStatus('Live stream disconnected; reconnecting…');setTimeout(()=>{if(liveSocket===ws)connectLiveStream()},3000)}};
-}
-function calcPOC(){const lo=Math.min(...candles.map(c=>c.l)),hi=Math.max(...candles.map(c=>c.h)),bins=36,step=(hi-lo)/bins||1,vols=Array(bins).fill(0);candles.forEach(c=>{const typical=(c.h+c.l+c.c)/3,idx=Math.max(0,Math.min(bins-1,Math.floor((typical-lo)/step)));vols[idx]+=c.v});let best=0;vols.forEach((v,i)=>{if(v>vols[best])best=i});return{price:lo+(best+.5)*step,share:vols[best]/vols.reduce((a,b)=>a+b,0)*100,lo,hi}}
-function structure(){const a=candles.slice(-30,-15),b=candles.slice(-15),ah=Math.max(...a.map(c=>c.h)),al=Math.min(...a.map(c=>c.l)),bh=Math.max(...b.map(c=>c.h)),bl=Math.min(...b.map(c=>c.l));if(bh>ah&&bl>al)return{label:'Higher highs/lows',tone:'good',desc:'Recent range is stepping upward; simplified bullish structure.'};if(bh<ah&&bl<al)return{label:'Lower highs/lows',tone:'bad',desc:'Recent range is stepping downward; simplified bearish structure.'};return{label:'Mixed / ranging',tone:'warn',desc:'Recent swing ranges overlap; direction is not clear from this simple check.'}}
-function patterns(){const n=candles.length,last=candles[n-1],prior=candles.slice(n-21,n-1),oldHigh=Math.max(...prior.map(c=>c.h)),oldLow=Math.min(...prior.map(c=>c.l));let sweep='No simple sweep detected',sweepDesc='Latest candle did not clearly break and reclaim the prior 20-candle range.';if(last.h>oldHigh&&last.c<oldHigh){sweep='Possible high-side sweep';sweepDesc='Latest high moved above the prior range high, then closed back below it.'}else if(last.l<oldLow&&last.c>oldLow){sweep='Possible low-side sweep';sweepDesc='Latest low moved below the prior range low, then closed back above it.'}let fvg='No recent 3-candle gap',fvgDesc='No simplified gap found in the latest candles.';for(let i=n-1;i>=2&&i>=n-12;i--){if(candles[i].l>candles[i-2].h){fvg='Possible bullish FVG';fvgDesc=`Gap zone: ${fmt(candles[i-2].h)} to ${fmt(candles[i].l)}.`;break}if(candles[i].h<candles[i-2].l){fvg='Possible bearish FVG';fvgDesc=`Gap zone: ${fmt(candles[i].h)} to ${fmt(candles[i-2].l)}.`;break}}return{sweep,sweepDesc,fvg,fvgDesc}}
-function render(){if(!candles.length)return;const p=calcPOC(),s=structure(),pat=patterns();$('price').textContent=fmt(lastPrice);$('change').textContent=(lastChange>=0?'+':'')+lastChange.toFixed(2)+'%';$('change').className=lastChange>=0?'good':'bad';$('poc').textContent=fmt(p.price);$('structure').textContent=s.label;$('pocRead').textContent='POC estimate: '+fmt(p.price);$('profileText').textContent=`Across ${candles.length} candles, the busiest estimated price bucket represents about ${p.share.toFixed(1)}% of assigned volume. Loaded range: ${fmt(p.lo)}–${fmt(p.hi)}.`;$('trendRead').textContent=s.label;$('trendRead').className=s.tone;$('trendExplain').textContent=s.desc;$('sweepRead').textContent=pat.sweep;$('sweepExplain').textContent=pat.sweepDesc;$('fvgRead').textContent=pat.fvg;$('fvgExplain').textContent=pat.fvgDesc;drawChart(p.price);if(paper)updatePaper()}
-function drawChart(poc){const canvas=$('chart'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);const W=rect.width,H=rect.height,pad={l:8,r:68,t:14,b:20},data=candles.slice(-65),min=Math.min(...data.map(c=>c.l)),max=Math.max(...data.map(c=>c.h)),span=max-min||1,y=v=>pad.t+(max-v)/span*(H-pad.t-pad.b);ctx.fillStyle='#0d1526';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#25324a';ctx.lineWidth=1;for(let i=0;i<5;i++){let yy=pad.t+i*(H-pad.t-pad.b)/4;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(W-pad.r,yy);ctx.stroke()}const py=y(poc);ctx.setLineDash([5,4]);ctx.strokeStyle='#f4c96b';ctx.beginPath();ctx.moveTo(pad.l,py);ctx.lineTo(W-pad.r,py);ctx.stroke();ctx.setLineDash([]);const cw=(W-pad.l-pad.r)/data.length;data.forEach((c,i)=>{const x=pad.l+i*cw+cw/2,up=c.c>=c.o,color=up?'#49d7a0':'#ff7185';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();const top=y(Math.max(c.o,c.c)),bot=y(Math.min(c.o,c.c)),bh=Math.max(1,bot-top);ctx.fillRect(x-Math.max(1,cw*.29),top,Math.max(2,cw*.58),bh)});ctx.fillStyle='#f4c96b';ctx.font='11px system-ui';ctx.fillText('POC',W-pad.r+8,Math.max(12,Math.min(H-8,py+4)));ctx.fillStyle='#aab6cc';ctx.fillText(fmt(max),W-pad.r+4,pad.t+4);ctx.fillText(fmt(min),W-pad.r+4,H-pad.b)}
-function updatePaper(){if(!paper)return;const delta=(lastPrice-paper.entry)*(paper.direction==='long'?1:-1),pct=delta/paper.entry*100;$('simResult').innerHTML=`Open simulated ${paper.direction.toUpperCase()} at <b>${fmt(paper.entry)}</b>. Current reference price: <b>${fmt(lastPrice)}</b>. Hypothetical change: <b class="${delta>=0?'good':'bad'}">${delta>=0?'+':''}${fmt(delta)} (${pct>=0?'+':''}${pct.toFixed(2)}%)</b>. This excludes fees, slippage, and funding.`}
-$('openSim').addEventListener('click',()=>{if(!lastPrice){$('simResult').textContent='Wait for market data to load first.';return}paper={direction:$('direction').value,entry:lastPrice};updatePaper()});
-$('closeSim').addEventListener('click',()=>{if(!paper){$('simResult').textContent='There is no open paper position.';return}const delta=(lastPrice-paper.entry)*(paper.direction==='long'?1:-1),pct=delta/paper.entry*100;$('simResult').innerHTML=`Paper position closed. Hypothetical result: <b class="${delta>=0?'good':'bad'}">${delta>=0?'+':''}${fmt(delta)} (${pct>=0?'+':''}${pct.toFixed(2)}%)</b>. No real funds were involved.`;paper=null});
-$('refresh').addEventListener('click',load);$('symbol').addEventListener('change',load);$('interval').addEventListener('change',load);window.addEventListener('resize',()=>{if(candles.length)drawChart(calcPOC().price)});load();
-</script>
-</body>
-</html>
+(()=>{const $=x=>document.getElementById(x);let chart,cs;const fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:4});function msg(s,e=false){$('status').textContent=s;$('status').style.color=e?'#ff9aaa':'#9eacc5'}
+function init(){let el=$('chart');if(!window.LightweightCharts){msg('Chart library failed to load. Check internet and reload.',true);return}chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:'#121c31'},textColor:'#c5d1e8'},grid:{vertLines:{color:'#1d2a42'},horzLines:{color:'#1d2a42'}},timeScale:{timeVisible:true}});cs=chart.addCandlestickSeries({upColor:'#20c997',downColor:'#ff667d',wickUpColor:'#20c997',wickDownColor:'#ff667d',borderVisible:false});new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el)}
+function calcPOC(c){let lo=Math.min(...c.map(x=>x.low)),hi=Math.max(...c.map(x=>x.high)),step=(hi-lo)/30||.01,b=new Map();c.forEach(x=>{let k=Math.round(((x.high+x.low+x.close)/3-lo)/step);b.set(k,(b.get(k)||0)+x.volume)});let best=0,v=-1;b.forEach((n,k)=>{if(n>v){v=n;best=k}});return lo+best*step}
+function study(c){let x=c.at(-1),r=c.slice(-21,-1),hi=Math.max(...r.map(z=>z.high)),lo=Math.min(...r.map(z=>z.low)),t=x.close>hi?'Bullish BOS':x.close<lo?'Bearish BOS':'No clear break';$('structure').textContent=t;let a=['Recent structure: '+t+'.'];if(x.high>hi&&x.close<hi)a.push('Possible buy-side liquidity sweep.');if(x.low<lo&&x.close>lo)a.push('Possible sell-side liquidity sweep.');if(a.length===1)a.push('No simple liquidity sweep detected.');let prev=c.at(-2);if(x.low>prev.high)a.push('Possible bullish fair value gap.');else if(x.high<prev.low)a.push('Possible bearish fair value gap.');else a.push('No simple fair value gap detected in the latest pair.');$('notes').innerHTML=a.map(s=>'<li>'+s+'</li>').join('')}
+async function load(){let product=$('symbol').value,g=+$('interval').value,now=Math.floor(Date.now()/1000),start=new Date((now-g*150)*1000).toISOString(),end=new Date(now*1000).toISOString(),root='https://api.exchange.coinbase.com';msg('Loading Coinbase public candles…');try{let [raw,ticker,stats]=await Promise.all([fetch(`${root}/products/${product}/candles?granularity=${g}&start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`).then(r=>{if(!r.ok)throw Error('candles HTTP '+r.status);return r.json()}),fetch(`${root}/products/${product}/ticker`).then(r=>{if(!r.ok)throw Error('ticker HTTP '+r.status);return r.json()}),fetch(`${root}/products/${product}/stats`).then(r=>{if(!r.ok)throw Error('stats HTTP '+r.status);return r.json()})]);if(!raw.length)throw Error('No candle history returned');let c=raw.map(k=>({time:+k[0],low:+k[1],high:+k[2],open:+k[3],close:+k[4],volume:+k[5]})).sort((a,b)=>a.time-b.time);cs.setData(c);chart.timeScale().fitContent();$('price').textContent='$'+fmt(+ticker.price);let ch=(+stats.last/+stats.open-1)*100;$('change').textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%';$('poc').textContent='$'+fmt(calcPOC(c));study(c);msg('Market data loaded · '+new Date(c.at(-1).time*1000).toLocaleString())}catch(e){msg('Data request failed: '+e.message+'. Tap Refresh or check network access.',true)}}
+$('refresh').onclick=load;$('symbol').onchange=load;$('interval').onchange=load;$('calc').onclick=()=>{let a=+$('entry').value,b=+$('exit').value;$('result').textContent=a>0&&b>0?'Hypothetical change: '+((b/a-1)*100).toFixed(2)+'% before fees.':'Enter positive hypothetical prices.'};init();load();setInterval(load,60000)})();
+</script></body></html>
